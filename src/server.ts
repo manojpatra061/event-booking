@@ -3,7 +3,7 @@ import { eventsRouter } from "./routers/events.router.js";
 import { bookingsRouter } from "./routers/bookings.router.js";
 import { toNodeHandler } from "better-auth/node";
 import { auth } from "./lib/auth.js";
-import { swaggerRouter } from "./routers/docs.router.js";
+import { swaggerRouter } from "./routers/swagger.router.js";
 
 const app: Express = express();
 const PORT = 3000;
