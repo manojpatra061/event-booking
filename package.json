@@ -5,10 +5,10 @@
   "main": "index.js",
   "scripts": {
     "dev": "tsx --watch src/server",
+    "dev:local": "tsx --watch --env-file=local.env src/server",
     "build": "prisma generate && tsc",
     "start": "node dist/server.js",
     "db:deploy": "prisma migrate deploy --config prisma7.config.ts",
-    "db:seed": "tsx prisma/seed.ts",
     "db:explore": "prisma studio",
     "worker": "tsx src/worker.ts",
     "swagger": "tsx swagger.ts"
