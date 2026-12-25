@@ -10,7 +10,7 @@
     "db:deploy": "prisma migrate deploy --config prisma7.config.ts",
     "db:explore": "prisma studio",
     "worker": "tsx src/worker.ts",
-    "swagger": "tsx swagger.ts"
+    "openapi": "tsx openapi-generator.ts"
   },
   "keywords": [],
   "author": "",
@@ -30,11 +30,11 @@
     "@types/pg": "^8.23.1",
     "@types/swagger-ui-express": "^4.1.8",
     "prisma": "^7.10.1",
-    "swagger-autogen": "^2.23.7",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2"
   },
   "dependencies": {
+    "@asteasolutions/zod-to-openapi": "^9.3.0",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "better-auth": "^1.7.31",

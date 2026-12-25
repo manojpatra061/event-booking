@@ -1,21 +1,16 @@
 import express from "express";
 import type { Router } from "express";
-import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { HttpError } from "../lib/errors.js";
 import { requireAuth, requireRole } from "../middlewares/auth.js";
 import { bookingQueue } from "../lib/queues.js";
+import { bookTicketSchema } from "../schemas/ticket.schema.js";
 
 const router: Router = express.Router();
 
-const bookSchema = z.object({
-  eventId: z.string().min(1),
-  quantity: z.number().int().min(1).max(10),
-});
-
 // CUSTOMER: book tickets
 router.post("/", requireAuth, requireRole("CUSTOMER"), async (req, res) => {
-  const parsed = bookSchema.safeParse(req.body);
+  const parsed = bookTicketSchema.safeParse(req.body);
   if (!parsed.success)
     return res.status(400).json({ errors: parsed.error.flatten() });
   const { eventId, quantity } = parsed.data;

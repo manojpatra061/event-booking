@@ -1,25 +1,14 @@
 import express from "express";
 import type { Request, Response, Router } from "express";
-import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { requireAuth, requireRole } from "../middlewares/auth.js";
 import { eventQueue } from "../lib/queues.js";
+import {
+  createEventSchema,
+  updateEventSchema,
+} from "../schemas/event.schema.js";
 
 const router: Router = express.Router();
-
-const eventSchema = z
-  .object({
-    title: z.string().min(3),
-    description: z.string().min(1),
-    venue: z.string().min(1),
-    startsAt: z.coerce.date(),
-    endsAt: z.coerce.date(),
-    price: z.number().int().min(0),
-    totalSeats: z.number().int().min(1),
-  })
-  .refine((d) => d.endsAt > d.startsAt, {
-    message: "endsAt must be after startsAt",
-  });
 
 // PUBLIC: list with pagination + search
 router.get("/", async (req, res) => {
@@ -72,7 +61,7 @@ router.get(
 
 // ORGANIZER: create
 router.post("/", requireAuth, requireRole("ORGANIZER"), async (req, res) => {
-  const parsed = eventSchema.safeParse(req.body);
+  const parsed = createEventSchema.safeParse(req.body);
   if (!parsed.success)
     return res.status(400).json({ errors: parsed.error.flatten() });
 
@@ -93,18 +82,7 @@ router.patch<{ id: string }>(
   requireRole("ORGANIZER"),
   async (req: Request, res: Response) => {
     const { id } = req.params;
-    const parsed = z
-      .object({
-        title: z.string().min(3),
-        description: z.string(),
-        venue: z.string(),
-        startsAt: z.coerce.date(),
-        endsAt: z.coerce.date(),
-        price: z.number().int().min(0),
-        totalSeats: z.number().int().min(1),
-      })
-      .partial()
-      .safeParse(req.body);
+    const parsed = updateEventSchema.safeParse(req.body);
     if (!parsed.success)
       return res.status(400).json({ errors: parsed.error.flatten() });
 
