@@ -10,16 +10,17 @@ import {
 } from "./src/schemas/event.schema.js";
 import { bookTicketSchema } from "./src/schemas/ticket.schema.js";
 
-type Method = "get" | "post" | "put" | "patch" | "delete";
+type Route = {
+  method: "get" | "post" | "put" | "patch" | "delete";
+  path: string;
+  body?: z.ZodType;
+  query?: z.ZodObject;
+  summary?: string;
+};
 
 const registry = new OpenAPIRegistry();
 
-function registerRoute(
-  method: Method,
-  path: string,
-  body?: z.ZodType,
-  summary?: string,
-) {
+function registerRoute({ method, path, body, query, summary }: Route) {
   // "/events/{id}" -> ["id"]
   const pathParams = [...path.matchAll(/{(\w+)}/g)].map((m) => m[1]);
 
@@ -33,6 +34,7 @@ function registerRoute(
           Object.fromEntries(pathParams.map((p) => [p, z.string()])),
         ),
       }),
+      ...(query && { query }),
       ...(body && {
         body: {
           required: true,
@@ -45,27 +47,40 @@ function registerRoute(
 }
 
 // register your routes here
-registerRoute("get", "/events", undefined, "All events");
-registerRoute("get", "/events/{id}", undefined, "Single event");
-registerRoute(
-  "post",
-  "/events",
-  createEventSchema,
-  "Create event [Organizer only]",
-);
-registerRoute(
-  "patch",
-  "/events/{id}",
-  updateEventSchema,
-  "Update event [Organizer only]",
-);
-registerRoute(
-  "post",
-  "/bookings",
-  bookTicketSchema,
-  "Book ticket [Customer only]",
-);
-registerRoute("get", "/bookings", undefined, "My bookings [Customer only]");
+registerRoute({ method: "get", path: "/events", summary: "All events" });
+
+registerRoute({ method: "get", path: "/events/{id}", summary: "Single event" });
+
+registerRoute({
+  method: "post",
+  path: "/events",
+  body: createEventSchema,
+  summary: "Create event [Organizer only]",
+});
+
+registerRoute({
+  method: "patch",
+  path: "/events/{id}",
+  body: updateEventSchema,
+  summary: "Update event [Organizer only]",
+});
+
+registerRoute({
+  method: "post",
+  path: "/bookings",
+  body: bookTicketSchema,
+  summary: "Book ticket [Customer only]",
+});
+
+registerRoute({
+  method: "get",
+  path: "/bookings",
+  query: z.object({
+    page: z.coerce.number().default(1),
+    limit: z.coerce.number().default(10),
+  }),
+  summary: "My bookings [Customer only]",
+});
 
 const spec = new OpenApiGeneratorV3(registry.definitions).generateDocument({
   openapi: "3.0.0",
