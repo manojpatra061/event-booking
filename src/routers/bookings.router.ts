@@ -56,24 +56,45 @@ router.post("/", requireAuth, requireRole("CUSTOMER"), async (req, res) => {
 });
 
 // CUSTOMER: my bookings
-router.get("/", requireAuth, requireRole("CUSTOMER"), async (req, res) => {
-  const bookings = await prisma.booking.findMany({
-    where: { customerId: (req as any).user.id },
-    include: {
-      event: {
-        select: {
-          id: true,
-          title: true,
-          venue: true,
-          startsAt: true,
-          status: true,
-        },
-      },
-    },
-    orderBy: { createdAt: "desc" },
-  });
-  res.json(bookings);
-});
+router.get(
+  "/",
+  requireAuth,
+  requireRole("CUSTOMER"),
+  async (req, res, next) => {
+    try {
+      const page = Math.max(1, Math.floor(Number(req.query.page)) || 1);
+      const limit = Math.min(
+        100,
+        Math.max(1, Math.floor(Number(req.query.limit)) || 10),
+      );
+      const where = { customerId: (req as any).user.id };
+      const [bookings, total] = await Promise.all([
+        prisma.booking.findMany({
+          where,
+          include: {
+            event: {
+              select: {
+                id: true,
+                title: true,
+                venue: true,
+                startsAt: true,
+                status: true,
+              },
+            },
+          },
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          skip: (page - 1) * limit,
+          take: limit,
+        }),
+        prisma.booking.count({ where }),
+      ]);
+
+      res.json({ page, limit, total, bookings });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
 
 // CUSTOMER: cancel my booking (releases seats)
 router.delete(
